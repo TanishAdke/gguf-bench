@@ -83,6 +83,7 @@ impl BenchmarkReport {
             "quant",
             "size_mb",
             "device",
+            "power_source",
             "ctx_size",
             "ngl",
             "load_ms",
@@ -110,6 +111,7 @@ impl BenchmarkReport {
                 r.gguf.quant_label.clone(),
                 format!("{:.1}", r.gguf.file_size_mb),
                 r.device.clone(),
+                r.telemetry.power_source.clone(),
                 r.ctx_size.to_string(),
                 r.n_gpu_layers.to_string(),
                 format!("{:.0}", r.load_time_ms),
@@ -146,8 +148,8 @@ impl BenchmarkReport {
     pub fn to_markdown_table(&self) -> String {
         let mut s = String::new();
         s.push_str("# gguf-bench Summary\n\n");
-        s.push_str("| Model | Quant | Size (MB) | Device | Ctx | Load (ms) | Median TTFT (ms) | Decode (tok/s) | Prefill (tok/s) | Accuracy | Peak RSS (MB) | GPU Core/Hot (°C) | CPU Tctl (°C) | Avg W |\n");
-        s.push_str("| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n");
+        s.push_str("| Model | Quant | Size (MB) | Device | Power | Ctx | Load (ms) | Median TTFT (ms) | Decode (tok/s) | Prefill (tok/s) | Accuracy | Peak RSS (MB) | GPU Core/Hot (°C) | CPU Tctl (°C) | Avg W |\n");
+        s.push_str("| :--- | :--- | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n");
         for r in &self.results {
             let gpu_t = match (r.telemetry.peak_gpu_core_c, r.telemetry.peak_gpu_hotspot_c) {
                 (Some(c), Some(h)) => format!("{c:.0}/{h:.0}"),
@@ -171,11 +173,12 @@ impl BenchmarkReport {
                 ""
             };
             s.push_str(&format!(
-                "| `{}` | `{}` | {:.1} | `{}` | {} | {:.0} | {:.1} | {:.2} | {:.1} | {:.1}% ({}/{}) | {:.1} | {}{} | {} | {} |\n",
+                "| `{}` | `{}` | {:.1} | `{}` | {} | {} | {:.0} | {:.1} | {:.2} | {:.1} | {:.1}% ({}/{}) | {:.1} | {}{} | {} | {} |\n",
                 r.gguf.file_name,
                 r.gguf.quant_label,
                 r.gguf.file_size_mb,
                 r.device,
+                r.telemetry.power_source,
                 r.ctx_size,
                 r.load_time_ms,
                 r.median_ttft_ms,

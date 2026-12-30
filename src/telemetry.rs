@@ -13,6 +13,7 @@ const CPU_TCTL_THROTTLE_WARN_C: f64 = 90.0;
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct TelemetrySummary {
     pub samples: usize,
+    pub power_source: String,
     pub baseline_sys_ram_mb: f64,
     pub peak_sys_ram_mb: f64,
     pub peak_process_rss_mb: f64,
@@ -52,6 +53,45 @@ struct MonitorAccum {
 }
 
 impl TelemetryMonitor {
+    pub fn power_source() -> &'static str {
+        #[cfg(windows)]
+        {
+            #[repr(C)]
+            struct SystemPowerStatus {
+                ac_line_status: u8,
+                battery_flag: u8,
+                battery_life_percent: u8,
+                system_status_flag: u8,
+                battery_life_time: u32,
+                battery_full_life_time: u32,
+            }
+            #[link(name = "kernel32")]
+            extern "system" {
+                fn GetSystemPowerStatus(lp_system_power_status: *mut SystemPowerStatus) -> i32;
+            }
+            let mut st = SystemPowerStatus {
+                ac_line_status: 255,
+                battery_flag: 255,
+                battery_life_percent: 255,
+                system_status_flag: 0,
+                battery_life_time: 0,
+                battery_full_life_time: 0,
+            };
+            if unsafe { GetSystemPowerStatus(&mut st) } != 0 {
+                return match st.ac_line_status {
+                    1 => "AC",
+                    0 => "Battery",
+                    _ => "Unknown",
+                };
+            }
+            "Unknown"
+        }
+        #[cfg(not(windows))]
+        {
+            "Unknown"
+        }
+    }
+
     pub fn baseline_sys_ram_mb() -> f64 {
         let mut sys = System::new();
         sys.refresh_memory();
@@ -180,6 +220,7 @@ impl TelemetryMonitor {
 
             TelemetrySummary {
                 samples,
+                power_source: Self::power_source().to_string(),
                 baseline_sys_ram_mb: round1(g.baseline_sys_ram_mb),
                 peak_sys_ram_mb: round1(g.peak_sys_ram_mb),
                 peak_process_rss_mb: round1(g.peak_process_rss_mb),

@@ -145,7 +145,11 @@ fn cmd_inspect(paths: &[PathBuf]) -> io::Result<()> {
 
 fn cmd_sensors(dll_dir: &Path) -> io::Result<()> {
     let mut v = VictusTelemetry::load(Some(dll_dir));
-    println!("Telemetry status: {}", v.status);
+    println!(
+        "Power: {} | Telemetry status: {}",
+        TelemetryMonitor::power_source(),
+        v.status
+    );
     if !v.has_any_sensor() {
         return Ok(());
     }
@@ -262,13 +266,14 @@ fn cmd_run(
     for (idx, model_path) in model_files.iter().enumerate() {
         let info = inspect_gguf(model_path)?;
         println!(
-            "\n[{}/{}] {} ({}, {:.1} MB) on {} (ctx={}, ngl={})",
+            "\n[{}/{}] {} ({}, {:.1} MB) on {} [{}] (ctx={}, ngl={})",
             idx + 1,
             model_files.len(),
             info.file_name,
             info.quant_label,
             info.file_size_mb,
             dev_label,
+            TelemetryMonitor::power_source(),
             ctx_size,
             ngl
         );
