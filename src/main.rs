@@ -165,7 +165,7 @@ fn fmt_opt(v: Option<f64>) -> String {
     v.map(|x| format!("{x:.1}")).unwrap_or_else(|| "-".to_string())
 }
 
-fn wait_cooldown(max_sec: u64, target_c: Option<f64>, dll_dir: Option<&Path>) {
+fn wait_cooldown(max_sec: u64, target_c: Option<f64>, sensors: Option<&mut VictusTelemetry>) {
     if max_sec == 0 {
         return;
     }
@@ -174,12 +174,11 @@ fn wait_cooldown(max_sec: u64, target_c: Option<f64>, dll_dir: Option<&Path>) {
         thread::sleep(Duration::from_secs(max_sec));
         return;
     };
-    let mut v = VictusTelemetry::load(dll_dir);
-    if !v.has_any_sensor() {
+    let Some(v) = sensors.filter(|s| s.has_any_sensor()) else {
         println!("  cooling down {max_sec}s (no thermal sensors active)...");
         thread::sleep(Duration::from_secs(max_sec));
         return;
-    }
+    };
     println!("  cooldown gate: target <= {target:.1} °C (max {max_sec}s)...");
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(max_sec) {
@@ -253,6 +252,11 @@ fn cmd_run(
     let dev_label = dev_opt.unwrap_or("CPU");
 
     let stop_tokens = vec!["<|im_end|>".to_string(), "<|endoftext|>".to_string()];
+    let mut cooldown_sensors = if cooldown_temp_c.is_some() && model_files.len() > 1 {
+        Some(VictusTelemetry::load(telemetry_dll_dir))
+    } else {
+        None
+    };
     let mut results = Vec::new();
 
     for (idx, model_path) in model_files.iter().enumerate() {
@@ -403,7 +407,7 @@ fn cmd_run(
         });
 
         if idx + 1 < model_files.len() && cooldown_sec > 0 {
-            wait_cooldown(cooldown_sec, cooldown_temp_c, telemetry_dll_dir);
+            wait_cooldown(cooldown_sec, cooldown_temp_c, cooldown_sensors.as_mut());
         }
     }
 
