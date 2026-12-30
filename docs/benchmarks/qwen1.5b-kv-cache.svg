@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="260" viewBox="0 0 880 260" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <rect width="880" height="260" rx="12" fill="#0d1117"/>
+  <text x="32" y="34" fill="#e6edf3" font-size="16" font-weight="600">KV-Cache Memory Scaling — Qwen2.5-Coder-1.5B Q4_K_M (Vulkan0, RX 6500M)</text>
+  <text x="32" y="53" fill="#8b949e" font-size="11.5">GGUF header predicts +112.0 MB FP16 KV per 4K ctx; measured RSS from 4096 → 8192 grew +113.0 MB (0.9% error)</text>
+
+  <g transform="translate(32, 82)">
+    <text x="0" y="16" fill="#8b949e" font-size="11.5">ctx = 1024</text>
+    <rect x="92" y="4" width="442" height="18" rx="4" fill="#58a6ff"/>
+    <text x="544" y="17" fill="#e6edf3" font-size="11.5">1296.2 MB RSS (theo. KV: 28 MB) · 20.6 tok/s · 44/46 °C</text>
+
+    <text x="0" y="50" fill="#8b949e" font-size="11.5">ctx = 2048</text>
+    <rect x="92" y="38" width="443" height="18" rx="4" fill="#58a6ff"/>
+    <text x="545" y="51" fill="#e6edf3" font-size="11.5">1297.8 MB RSS (theo. KV: 56 MB) · 21.6 tok/s · 45/47 °C</text>
+
+    <text x="0" y="84" fill="#8b949e" font-size="11.5">ctx = 4096</text>
+    <rect x="92" y="72" width="482" height="18" rx="4" fill="#3fb950"/>
+    <text x="584" y="85" fill="#3fb950" font-size="11.5" font-weight="600">1412.1 MB RSS (theo. KV: 112 MB) · 21.0 tok/s · 47/48 °C</text>
+
+    <text x="0" y="118" fill="#8b949e" font-size="11.5">ctx = 8192</text>
+    <rect x="92" y="106" width="520" height="18" rx="4" fill="#d29922"/>
+    <text x="622" y="119" fill="#d29922" font-size="11.5" font-weight="600">1525.1 MB RSS (+113.0 MB) · 20.6 tok/s · 47/49 °C</text>
+  </g>
+</svg>
