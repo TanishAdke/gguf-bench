@@ -2,6 +2,7 @@ mod client;
 mod eval;
 mod gguf;
 mod metrics;
+mod report;
 mod runner;
 mod telemetry;
 mod victus;
@@ -43,6 +44,18 @@ enum Commands {
         /// Directory containing ThermalInterop.dll / libryzenadj.dll (from victus-thermal-rs/vendor).
         #[arg(long)]
         telemetry_dll_dir: PathBuf,
+    },
+    /// Generate a self-contained interactive HTML/SVG Pareto dashboard from results.json files.
+    Report {
+        /// One or more results.json files (pass --input multiple times to compare runs).
+        #[arg(long = "input", required = true)]
+        inputs: Vec<PathBuf>,
+        /// Output HTML file path.
+        #[arg(long, default_value = "docs/dashboard.html")]
+        out: PathBuf,
+        /// Dashboard heading / page title.
+        #[arg(long, default_value = "gguf-bench — HP Victus Quantization Dashboard")]
+        title: String,
     },
     /// Run the eval suite across one or more quantized GGUF models.
     Run {
@@ -433,6 +446,11 @@ fn main() {
     let res = match cli.command {
         Commands::Inspect { paths } => cmd_inspect(&paths),
         Commands::Sensors { telemetry_dll_dir } => cmd_sensors(&telemetry_dll_dir),
+        Commands::Report { inputs, out, title } => {
+            report::generate_dashboard(&inputs, &out, &title).map(|n| {
+                println!("Generated {} ({n} benchmark runs)", out.display());
+            })
+        }
         Commands::Run {
             models,
             eval,

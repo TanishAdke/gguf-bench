@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
@@ -7,7 +7,7 @@ use std::path::Path;
 const GGUF_MAGIC: &[u8; 4] = b"GGUF";
 const MAX_ARRAY_ITEMS_TO_STORE: usize = 64;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GgufInfo {
     pub path: String,
     pub file_name: String,

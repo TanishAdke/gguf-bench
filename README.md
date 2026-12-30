@@ -60,6 +60,7 @@ Raw reports & CSVs: [`docs/benchmarks/`](docs/benchmarks/).
 - **Zero-TLS HTTP/1.1 + SSE client** ([`src/client.rs`](src/client.rs)) — streams `/completion` over `std::net::TcpStream` for exact client-side TTFT + server-side `timings`.
 - **Isolated `llama-server` runner** ([`src/runner.rs`](src/runner.rs)) — spawns, health-checks, and terminates the child process cleanly via `Drop` so RAM resets between quants.
 - **Power + read-only HP Victus telemetry** ([`src/telemetry.rs`](src/telemetry.rs), [`src/victus.rs`](src/victus.rs)) — Win32 `GetSystemPowerStatus` (`AC` / `Battery`) + `LoadLibraryExW` adapter for [`victus-thermal-rs`](https://github.com/TanishAdke/victus-thermal-rs) DLLs (`ThermalInterop.dll` ADLX without Admin; `libryzenadj.dll` SMU when elevated). Strictly read-only — no write/limit symbols loaded.
+- **Interactive HTML/SVG dashboard** ([`src/report.rs`](src/report.rs)) — `gguf-bench report` merges any number of `results.json` files into a single offline HTML file ([`docs/dashboard.html`](docs/dashboard.html)) with an interactive Pareto frontier scatter plot, backend/power filters, accessible sortable matrix, and per-task thermal-throttle heatmap (zero external dependencies).
 - **Zero-`dlltool` `x86_64-pc-windows-gnu` build** — compiles cleanly with no MSVC or MinGW-w64 installer required.
 
 ## Usage
@@ -89,10 +90,19 @@ Raw reports & CSVs: [`docs/benchmarks/`](docs/benchmarks/).
 
 Outputs: `results.json`, `summary.csv`, `summary.md`.
 
+Generate the interactive offline Pareto dashboard:
+
+```powershell
+.\target\release\gguf-bench.exe report `
+  --input results/ac-vulkan/results.json `
+  --input results/ac-cpu/results.json `
+  --out docs/dashboard.html
+```
+
 ## Roadmap
 
 - [x] **Phase 1:** Pure-Rust GGUF parser, HTTP/SSE runner, RAM sampler, eval harness, JSON/CSV/Markdown reports
 - [x] **Phase 2:** `Qwen2.5-Coder-1.5B-Instruct` 4-quant Vulkan vs CPU sweep + SVG charts
 - [x] **Phase 3:** Read-only `victus-thermal-rs` ADLX/RyzenAdj telemetry, `sensors` CLI, throttle warnings, cooldown gate, Win32 AC/Battery tracking
 - [x] **Phase 4:** `Qwen2.5-Coder-3B-Instruct` (`Q4_K_M` vs `Q8_0` VRAM-edge cliff), AC vs Battery comparison, and `1024–8192` KV-cache sweep
-- [ ] **Phase 5:** Interactive report viewer / `egui` Pareto dashboard (`Accuracy` vs `tok/s` vs `Peak Temp / RAM`) + elevated RyzenAdj wattage sweep
+- [x] **Phase 5:** Self-contained interactive HTML/SVG Pareto dashboard (`gguf-bench report` → [`docs/dashboard.html`](docs/dashboard.html)) with filter controls, sortable matrix, and per-task thermal-throttle heatmap

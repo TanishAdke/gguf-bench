@@ -17,13 +17,15 @@ pub struct TaskSample {
     pub predicted_tokens: u64,
     pub prompt_per_sec: f64,
     pub predicted_per_sec: f64,
+    #[serde(default)]
     pub server_prompt_ms: Option<f64>,
+    #[serde(default)]
     pub server_predicted_ms: Option<f64>,
     pub passed: bool,
     pub grade_reason: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ModelBenchResult {
     pub gguf: GgufInfo,
     pub device: String,
@@ -43,7 +45,7 @@ pub struct ModelBenchResult {
     pub samples: Vec<TaskSample>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BenchmarkReport {
     pub generated_unix_sec: u64,
     pub llama_server_path: String,

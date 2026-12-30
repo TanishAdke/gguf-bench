@@ -1,5 +1,5 @@
 use crate::victus::VictusTelemetry;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -10,7 +10,8 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 const GPU_HOTSPOT_THROTTLE_WARN_C: f64 = 87.0;
 const CPU_TCTL_THROTTLE_WARN_C: f64 = 90.0;
 
-#[derive(Debug, Clone, Default, Serialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TelemetrySummary {
     pub samples: usize,
     pub power_source: String,
