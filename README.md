@@ -2,6 +2,8 @@
 
 Lightweight Rust CLI benchmarker for local **GGUF / `llama.cpp`** models across quantizations (`Q3_K_M` vs `Q4_K_M` vs `Q5_K_M` vs `Q8_0`) with **automatic AC/Battery power tracking** and read-only **HP Victus thermal telemetry**.
 
+**Live interactive dashboard:** [https://tanishadke.github.io/gguf-bench/](https://tanishadke.github.io/gguf-bench/) *(self-contained Pareto frontier, filterable matrix & thermal-throttle heatmap)*
+
 Built to answer a real hardware question on constrained laptops (**AMD Ryzen 5 5600H + Radeon RX 6500M 4 GB VRAM + 8 GB RAM**): *which quantization fits without spilling VRAM or throttling, and what accuracy/latency do you trade to get there?*
 
 ![AC full-matrix & power-state comparison](docs/benchmarks/ac-vs-battery-and-3b.svg)
