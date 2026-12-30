@@ -1,8 +1,13 @@
 # gguf-bench
 
+[![Live Dashboard](https://img.shields.io/badge/Live_Dashboard-GitHub_Pages-3fb950?logo=githubpages&logoColor=white)](https://tanishadke.github.io/gguf-bench/)
+[![CI](https://github.com/TanishAdke/gguf-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/TanishAdke/gguf-bench/actions/workflows/ci.yml)
+[![Rust](https://img.shields.io/badge/Rust-1.85%2B-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Lightweight Rust CLI benchmarker for local **GGUF / `llama.cpp`** models across quantizations (`Q3_K_M` vs `Q4_K_M` vs `Q5_K_M` vs `Q8_0`) with **automatic AC/Battery power tracking** and read-only **HP Victus thermal telemetry**.
 
-**Live interactive dashboard:** [https://tanishadke.github.io/gguf-bench/](https://tanishadke.github.io/gguf-bench/) *(self-contained Pareto frontier, filterable matrix & thermal-throttle heatmap)*
+**Interactive Pareto dashboard:** [https://tanishadke.github.io/gguf-bench/](https://tanishadke.github.io/gguf-bench/) *(self-contained offline HTML/SVG — frontier scatter plot, filterable matrix & thermal-throttle heatmap)*
 
 Built to answer a real hardware question on constrained laptops (**AMD Ryzen 5 5600H + Radeon RX 6500M 4 GB VRAM + 8 GB RAM**): *which quantization fits without spilling VRAM or throttling, and what accuracy/latency do you trade to get there?*
 
@@ -56,27 +61,46 @@ Live ADLX telemetry caught a **2.6×–3.4× performance swing** between Battery
 
 Raw reports & CSVs: [`docs/benchmarks/`](docs/benchmarks/).
 
-## Architecture
+## Architecture & Project Layout
 
-- **Pure-Rust GGUF v2/v3 parser** ([`src/gguf.rs`](src/gguf.rs)) — extracts quant type, architecture, layers, and FP16 KV-cache size per 4K tokens with zero C++ FFI.
-- **Zero-TLS HTTP/1.1 + SSE client** ([`src/client.rs`](src/client.rs)) — streams `/completion` over `std::net::TcpStream` for exact client-side TTFT + server-side `timings`.
-- **Isolated `llama-server` runner** ([`src/runner.rs`](src/runner.rs)) — spawns, health-checks, and terminates the child process cleanly via `Drop` so RAM resets between quants.
-- **Power + read-only HP Victus telemetry** ([`src/telemetry.rs`](src/telemetry.rs), [`src/victus.rs`](src/victus.rs)) — Win32 `GetSystemPowerStatus` (`AC` / `Battery`) + `LoadLibraryExW` adapter for [`victus-thermal-rs`](https://github.com/TanishAdke/victus-thermal-rs) DLLs (`ThermalInterop.dll` ADLX without Admin; `libryzenadj.dll` SMU when elevated). Strictly read-only — no write/limit symbols loaded.
-- **Interactive HTML/SVG dashboard** ([`src/report.rs`](src/report.rs)) — `gguf-bench report` merges any number of `results.json` files into a single offline HTML file ([`docs/dashboard.html`](docs/dashboard.html)) with an interactive Pareto frontier scatter plot, backend/power filters, accessible sortable matrix, and per-task thermal-throttle heatmap (zero external dependencies).
-- **Zero-`dlltool` `x86_64-pc-windows-gnu` build** — compiles cleanly with no MSVC or MinGW-w64 installer required.
+```text
+gguf-bench/
+├── src/
+│   ├── main.rs        # CLI subcommands: inspect, sensors, run, report
+│   ├── gguf.rs        # Pure-Rust GGUF v2/v3 header parser & FP16 KV-cache estimator
+│   ├── client.rs      # Zero-TLS HTTP/1.1 + SSE client over TcpStream (exact TTFT)
+│   ├── runner.rs      # Isolated llama-server lifecycle manager (Drop cleanup)
+│   ├── eval.rs        # Deterministic JSON/reasoning/python -I assertion grader
+│   ├── telemetry.rs   # 5 Hz RAM/RSS sampler + Win32 GetSystemPowerStatus (AC/Battery)
+│   ├── victus.rs      # Read-only LoadLibraryExW adapter for ADLX / RyzenAdj DLLs
+│   ├── metrics.rs     # Median/p95 aggregation + JSON/CSV/Markdown report writer
+│   └── report.rs      # Offline interactive HTML/SVG Pareto dashboard generator
+├── evals/
+│   └── starter.jsonl  # 12 deterministic eval tasks (JSON, reasoning, Python coding)
+├── docs/
+│   ├── dashboard.html # Live GitHub Pages dashboard (16 real benchmark runs)
+│   ├── index.html     # Redirect to dashboard.html
+│   └── benchmarks/    # Curated CSV/JSON/Markdown reports & SVG charts
+└── .github/workflows/ # Cross-platform CI (cargo test & release build)
+```
+
+- **Zero C++ FFI / zero `dlltool`:** compiles cleanly on `x86_64-pc-windows-gnu` with no MSVC or MinGW-w64 installer required.
+- **Strictly read-only hardware telemetry:** reuses [`victus-thermal-rs`](https://github.com/TanishAdke/victus-thermal-rs) vendor DLLs (`ThermalInterop.dll` ADLX without Admin; `libryzenadj.dll` SMU when elevated) without loading any power-limit or clock write symbols.
 
 ## Usage
 
+> **Note:** On **AMD/Intel** GPUs (Windows), use the prebuilt `llama.cpp` **Vulkan** release (`--device Vulkan0`). On **NVIDIA** GPUs, use the **CUDA** release; on **Apple Silicon**, use **Metal**.
+
 ```powershell
 # Inspect GGUF headers without loading weights
-.\target\release\gguf-bench.exe inspect models/
+cargo run --release -- inspect models/
 
 # Probe power state & read-only Victus ADLX / RyzenAdj sensors
-.\target\release\gguf-bench.exe sensors `
-  --telemetry-dll-dir "D:\programming\Temperature control\thermal-controller-rs\vendor"
+cargo run --release -- sensors `
+  --telemetry-dll-dir "<path-to-victus-thermal-rs>\vendor"
 
 # Benchmark with live telemetry and cooldown gate
-.\target\release\gguf-bench.exe run `
+cargo run --release -- run `
   --models models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf `
   --models models/qwen2.5-coder-3b-instruct-q4_k_m.gguf `
   --eval evals/starter.jsonl `
@@ -86,20 +110,30 @@ Raw reports & CSVs: [`docs/benchmarks/`](docs/benchmarks/).
   --repeats 2 `
   --cooldown-sec 15 `
   --cooldown-temp-c 60 `
-  --telemetry-dll-dir "D:\programming\Temperature control\thermal-controller-rs\vendor" `
+  --telemetry-dll-dir "<path-to-victus-thermal-rs>\vendor" `
   --out results/ac-vulkan
-```
 
-Outputs: `results.json`, `summary.csv`, `summary.md`.
-
-Generate the interactive offline Pareto dashboard:
-
-```powershell
-.\target\release\gguf-bench.exe report `
+# Generate the interactive offline Pareto dashboard
+cargo run --release -- report `
   --input results/ac-vulkan/results.json `
   --input results/ac-cpu/results.json `
   --out docs/dashboard.html
 ```
+
+Outputs: `results.json`, `summary.csv`, `summary.md`, and self-contained `dashboard.html`.
+
+### Running the Winning `Q4_K_M` Model Offline (Free OpenAI-Compatible API)
+
+Once you pick your winning model, serve it locally for chat, VS Code coding assistants, or a zero-cost local RAG backend:
+
+```powershell
+.\tools\llama.cpp\llama-server.exe `
+  -m .\models\qwen2.5-coder-3b-instruct-q4_k_m.gguf `
+  --device Vulkan0 -ngl 99 -c 4096 --port 8080
+```
+
+- Chat UI: `http://127.0.0.1:8080`
+- OpenAI-compatible endpoint: `http://127.0.0.1:8080/v1` (any dummy API key)
 
 ## Roadmap
 
@@ -107,4 +141,8 @@ Generate the interactive offline Pareto dashboard:
 - [x] **Phase 2:** `Qwen2.5-Coder-1.5B-Instruct` 4-quant Vulkan vs CPU sweep + SVG charts
 - [x] **Phase 3:** Read-only `victus-thermal-rs` ADLX/RyzenAdj telemetry, `sensors` CLI, throttle warnings, cooldown gate, Win32 AC/Battery tracking
 - [x] **Phase 4:** `Qwen2.5-Coder-3B-Instruct` (`Q4_K_M` vs `Q8_0` VRAM-edge cliff), AC vs Battery comparison, and `1024–8192` KV-cache sweep
-- [x] **Phase 5:** Self-contained interactive HTML/SVG Pareto dashboard (`gguf-bench report` → [`docs/dashboard.html`](docs/dashboard.html)) with filter controls, sortable matrix, and per-task thermal-throttle heatmap
+- [x] **Phase 5:** Self-contained interactive HTML/SVG Pareto dashboard (`gguf-bench report` → [`docs/dashboard.html`](docs/dashboard.html)) deployed via GitHub Pages
+
+## License
+
+MIT — see [LICENSE](LICENSE).
