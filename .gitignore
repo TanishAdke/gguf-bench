@@ -1,0 +1,20 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Local binaries & downloaded models (never commit large weights/DLLs)
+/tools/
+/models/
+*.gguf
+*.bin
+*.dll
+*.sys
+
+# Raw benchmark outputs (commit curated summaries in docs/ if desired)
+/results/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
