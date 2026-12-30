@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="320" viewBox="0 0 880 320" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <rect width="880" height="320" rx="12" fill="#0d1117"/>
+  <text x="32" y="36" fill="#e6edf3" font-size="16" font-weight="600">Qwen2.5-Coder-1.5B-Instruct — HP Victus (Ryzen 5 5600H + RX 6500M 4 GB, ctx=2048)</text>
+  <text x="32" y="55" fill="#8b949e" font-size="11.5">Measured with gguf-bench (llama.cpp b13810, cache_prompt=false, temp=0, 12 tasks)</text>
+
+  <!-- Panel 1: Decode tok/s -->
+  <text x="32" y="88" fill="#c9d1d9" font-size="12.5" font-weight="600">Decode Throughput (tok/s, higher is better)</text>
+  <g transform="translate(32, 102)">
+    <text x="0" y="15" fill="#8b949e" font-size="11">Q3_K_M (Vulkan0)</text>
+    <rect x="115" y="4" width="158" height="15" rx="3" fill="#58a6ff"/>
+    <text x="279" y="15" fill="#e6edf3" font-size="11">17.71</text>
+
+    <text x="0" y="47" fill="#8b949e" font-size="11">Q4_K_M (Vulkan0)</text>
+    <rect x="115" y="36" width="200" height="15" rx="3" fill="#3fb950"/>
+    <text x="321" y="47" fill="#3fb950" font-size="11" font-weight="600">22.46 ★</text>
+
+    <text x="0" y="79" fill="#8b949e" font-size="11">Q5_K_M (Vulkan0)</text>
+    <rect x="115" y="68" width="185" height="15" rx="3" fill="#58a6ff"/>
+    <text x="306" y="79" fill="#e6edf3" font-size="11">20.78</text>
+
+    <text x="0" y="111" fill="#8b949e" font-size="11">Q8_0 (Vulkan0)</text>
+    <rect x="115" y="100" width="176" height="15" rx="3" fill="#58a6ff"/>
+    <text x="297" y="111" fill="#e6edf3" font-size="11">19.71</text>
+
+    <text x="0" y="143" fill="#8b949e" font-size="11">Q4_K_M (CPU)</text>
+    <rect x="115" y="132" width="240" height="15" rx="3" fill="#d29922"/>
+    <text x="361" y="143" fill="#d29922" font-size="11" font-weight="600">26.91</text>
+  </g>
+
+  <!-- Divider -->
+  <line x1="448" y1="78" x2="448" y2="270" stroke="#30363d" stroke-width="1"/>
+
+  <!-- Panel 2: Prefill tok/s -->
+  <text x="472" y="88" fill="#c9d1d9" font-size="12.5" font-weight="600">Prefill Throughput (tok/s, higher is better)</text>
+  <g transform="translate(472, 102)">
+    <text x="0" y="15" fill="#8b949e" font-size="11">Q3_K_M (Vulkan0)</text>
+    <rect x="115" y="4" width="234" height="15" rx="3" fill="#58a6ff"/>
+    <text x="355" y="15" fill="#e6edf3" font-size="11">141.6</text>
+
+    <text x="0" y="47" fill="#8b949e" font-size="11">Q4_K_M (Vulkan0)</text>
+    <rect x="115" y="36" width="240" height="15" rx="3" fill="#3fb950"/>
+    <text x="361" y="47" fill="#3fb950" font-size="11" font-weight="600">145.0 ★</text>
+
+    <text x="0" y="79" fill="#8b949e" font-size="11">Q5_K_M (Vulkan0)</text>
+    <rect x="115" y="68" width="238" height="15" rx="3" fill="#58a6ff"/>
+    <text x="359" y="79" fill="#e6edf3" font-size="11">143.7</text>
+
+    <text x="0" y="111" fill="#8b949e" font-size="11">Q8_0 (Vulkan0)</text>
+    <rect x="115" y="100" width="236" height="15" rx="3" fill="#58a6ff"/>
+    <text x="357" y="111" fill="#e6edf3" font-size="11">142.8</text>
+
+    <text x="0" y="143" fill="#8b949e" font-size="11">Q4_K_M (CPU)</text>
+    <rect x="115" y="132" width="90" height="15" rx="3" fill="#d29922"/>
+    <text x="211" y="143" fill="#d29922" font-size="11" font-weight="600">54.5</text>
+  </g>
+
+  <text x="32" y="294" fill="#8b949e" font-size="11">Key finding: Vulkan0 wins prefill by 2.66x (TTFT 359.7 ms vs 944.8 ms), while CPU wins 1.5B decode by 1.20x (26.91 vs 22.46 tok/s).</text>
+</svg>
