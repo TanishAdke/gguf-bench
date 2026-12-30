@@ -1,90 +1,98 @@
 # gguf-bench
 
-Lightweight Rust CLI benchmarker for local **GGUF / `llama.cpp`** models across quantizations (`Q3_K_M` vs `Q4_K_M` vs `Q5_K_M` vs `Q8_0`) with read-only **HP Victus thermal telemetry**.
+Lightweight Rust CLI benchmarker for local **GGUF / `llama.cpp`** models across quantizations (`Q3_K_M` vs `Q4_K_M` vs `Q5_K_M` vs `Q8_0`) with **automatic AC/Battery power tracking** and read-only **HP Victus thermal telemetry**.
 
-Built to answer a real hardware question on constrained laptops (**AMD Ryzen 5 5600H + Radeon RX 6500M 4 GB VRAM + 8 GB RAM**): *which quantization actually fits without spilling VRAM or throttling, and what accuracy/latency do you trade to get there?*
+Built to answer a real hardware question on constrained laptops (**AMD Ryzen 5 5600H + Radeon RX 6500M 4 GB VRAM + 8 GB RAM**): *which quantization fits without spilling VRAM or throttling, and what accuracy/latency do you trade to get there?*
 
-![Qwen2.5-Coder-1.5B benchmark comparison](docs/benchmarks/qwen1.5b-comparison.svg)
+![AC full-matrix & power-state comparison](docs/benchmarks/ac-vs-battery-and-3b.svg)
 
 ## Real Hardware Benchmarks
 
-**Machine:** HP Victus — AMD Ryzen 5 5600H, AMD Radeon RX 6500M (4080 MiB total / 3443 MiB free), 8 GB RAM (7.3 GB usable), Windows  
+**Machine:** HP Victus — AMD Ryzen 5 5600H, AMD Radeon RX 6500M (`4080 MiB` total / `3443 MiB` free), 8 GB RAM (`7.3 GB` usable), Windows  
 **Engine:** `llama.cpp` `b13810` (`llama-server.exe` Vulkan x64)  
-**Methodology:** `temperature: 0`, `seed: 42`, `cache_prompt: false`, `ctx_size: 2048`, 1 warmup excluded, deterministic 12-task eval (`evals/starter.jsonl`: 3 JSON extraction, 3 reasoning, 6 Python coding tasks verified via isolated `python -I` assertions with 3s timeout). Vulkan runs use 2 timed repeats; CPU baseline uses 1 timed pass.
+**Methodology:** `temperature: 0`, `seed: 42`, `cache_prompt: false`, `ctx_size: 2048`, 1 warmup excluded, deterministic 12-task eval (`evals/starter.jsonl`: 3 JSON extraction, 3 reasoning, 6 Python coding assertions run via isolated `python -I` with 3s timeout). `!` flags GPU hotspot ≥ 87 °C (`thermal_throttle_warning`).
 
-### `Qwen2.5-Coder-1.5B-Instruct` — RX 6500M (`Vulkan0`, 2 repeats) vs Ryzen 5 5600H (`CPU`)
+### 1. AC Power — Full Apples-to-Apples Matrix (`1.5B` & `3B`, `Vulkan0` vs `CPU`)
 
-| Model | Quant | Size (MB) | Backend | Load (ms) | Median TTFT (ms) | Decode (tok/s) | Prefill (tok/s) | Accuracy | Peak RSS (MB) | GPU Core/Hot (°C) |
-| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `qwen2.5-coder-1.5b-instruct-q3_k_m.gguf` | `MOSTLY_Q3_K_M` | 881.6 | `Vulkan0` | 10839 | 365.8 | 17.71 | 141.6 | 83.3% (10/12) | 1156.8 | 51/52 |
-| `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf` | `MOSTLY_Q4_K_M` | 1065.6 | `Vulkan0` | 6823 | **359.7** | 22.46 | **145.0** | **91.7% (11/12)** | 1324.9 | 49/50 |
-| `qwen2.5-coder-1.5b-instruct-q5_k_m.gguf` | `MOSTLY_Q5_K_M` | 1225.9 | `Vulkan0` | 8065 | 362.1 | 20.78 | 143.7 | 83.3% (10/12) | 1446.0 | 48/50 |
-| `qwen2.5-coder-1.5b-instruct-q8_0.gguf` | `MOSTLY_Q8_0` | 1806.8 | `Vulkan0` | 8584 | 364.2 | 19.71 | 142.8 | 83.3% (10/12) | 2075.9 | 48/50 |
-| `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf` | `MOSTLY_Q4_K_M` | 1065.6 | `CPU` | **4557** | 944.8 | **26.91** | 54.5 | **91.7% (11/12)** | 1339.4 | - |
+| Model | Quant | Size (MB) | Backend | Power | Load (ms) | Median TTFT (ms) | Decode (tok/s) | Prefill (tok/s) | Accuracy | Peak RSS (MB) | GPU Core/Hot (°C) |
+| :--- | :--- | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1.5B` | `MOSTLY_Q3_K_M` | 881.6 | `Vulkan0` | AC | 5860 | 128.7 | 57.77 | 421.7 | 83.3% (10/12) | 661.5\* | 58/102 ! |
+| `1.5B` | **`MOSTLY_Q4_K_M`** | 1065.6 | `Vulkan0` | AC | 5040 | 131.7 | **75.78** | 459.6 | **91.7% (11/12)** | 1383.0 | 59/101 ! |
+| `1.5B` | `MOSTLY_Q5_K_M` | 1225.9 | `Vulkan0` | AC | 4536 | 125.0 | 65.31 | 437.4 | 83.3% (10/12) | 1510.1 | 58/103 ! |
+| `1.5B` | `MOSTLY_Q8_0` | 1806.8 | `Vulkan0` | AC | 4283 | **112.4** | 51.43 | **493.2** | 83.3% (10/12) | 2059.3 | 59/104 ! |
+| `3B` | `MOSTLY_Q4_K_M` | 2007.4 | `Vulkan0` | AC | 5278 | 213.2 | **39.46** | 257.4 | **83.3% (10/12)** | 2366.6 | 59/104 ! |
+| `3B` | `MOSTLY_Q8_0` | 3448.6 | `Vulkan0` | AC | 6892 | 230.2 | 24.27 | 262.8 | 83.3% (10/12) | 2835.2 | 59/103 ! |
+| `1.5B` | `MOSTLY_Q4_K_M` | 1065.6 | `CPU` | AC | 3280 | 454.0 | 34.00 | 115.1 | 91.7% (11/12) | 1229.6 | - |
+| `3B` | `MOSTLY_Q4_K_M` | 2007.4 | `CPU` | AC | **2524** | 852.0 | 18.16 | 60.0 | 83.3% (10/12) | 2170.6 | - |
+| `3B` | `MOSTLY_Q8_0` | 3448.6 | `CPU` | AC | 3282 | 1313.0 | 10.87 | 39.8 | 75.0% (9/12) | 3386.5 | - |
 
-Raw reports: [`docs/benchmarks/`](docs/benchmarks/) (`*.md`, `*.csv`, `*.json`).
+*\*Windows mapped part of the small `Q3_K_M` buffers in GPU/shared memory, lowering process working-set RSS below file size.*
 
-### Key Findings
+### 2. Why Power-State & Thermal Tracking Matters (AC vs Battery)
 
-1. **`Q4_K_M` dominates the Vulkan Pareto frontier:** fastest decode (`22.46 tok/s`), fastest prefill (`145.0 tok/s`), lowest TTFT (`359.7 ms`), and highest accuracy (`91.7%`, 11/12) at only `1324.9 MB` peak RSS.
-2. **Smaller ≠ faster (`Q3_K_M` < `Q4_K_M` on Vulkan):** `Q3_K_M` is 17% smaller than `Q4_K_M` yet **21% slower** (`17.71` vs `22.46 tok/s`) on RX 6500M — consistent with extra bit-unpacking/dequant overhead for 3-bit K-quants versus 4-bit-aligned `Q4_K_M`.
-3. **Decode scales with bytes moved (`Q8_0` < `Q4_K_M`):** `Q8_0` nearly doubles RSS (`2075.9 MB` vs `1324.9 MB`) and drops Vulkan decode from `22.46` → `19.71 tok/s`.
-4. **Unexpected split — GPU wins prefill, CPU wins 1.5B decode:** `Vulkan0` is **2.66× faster at prompt prefill** (`145.0` vs `54.5 tok/s`, cutting median TTFT from `944.8 ms` to `359.7 ms`), while Ryzen 5 5600H CPU is **1.20× faster at token decode** (`26.91` vs `22.46 tok/s`) at 1.5B scale (likely reflecting per-token Vulkan dispatch/PCIe overhead versus small-model CPU cache/memory latency).
-5. **Cool headroom at 1.5B:** RX 6500M stayed at `48–52 °C` hotspot with zero thermal throttling across all 4 quants; all 4 quants passed **6/6 (100%)** Python coding assertions (every quant missed `qa_bits_3`, "4096 bits to bytes" → `64`, a known 1.5B arithmetic slip).
+Live ADLX telemetry caught a **2.6×–3.4× performance swing** between Battery and AC power — prompting automatic Win32 `GetSystemPowerStatus` logging on every run:
+
+| Model (`Vulkan0`) | Battery Decode (tok/s) | Battery Hotspot (°C) | AC Decode (tok/s) | AC Hotspot (°C) | AC Speedup |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `1.5B Q3_K_M` | 17.71 | 52 | 57.77 | 102 ! | **3.26×** |
+| `1.5B Q4_K_M` | 22.46 | 50 | 75.78 | 101 ! | **3.37×** |
+| `1.5B Q5_K_M` | 20.78 | 50 | 65.31 | 103 ! | **3.14×** |
+| `1.5B Q8_0` | 19.71 | 50 | 51.43 | 104 ! | **2.61×** |
+| `3B Q4_K_M` | 12.80 | 50 | 39.46 | 104 ! | **3.08×** |
+
+- On **Battery**, `Vulkan0` (`22.46 tok/s`) actually lost to `CPU` (`26.91 tok/s`) on 1.5B decode while staying at `50 °C`!
+- On **AC**, `Vulkan0` jumped to **`75.78 tok/s`** (**2.23× faster than AC CPU `34.00 tok/s`**), **but** RX 6500M hotspot hit **`101–104 °C`** — triggering real mid-run thermal-throttle dips down to **`7.8 tok/s`** (`1.5B Q4_K_M`) and **`2.4–6.9 tok/s`** (`3B Q8_0`).
+
+### 3. Key Findings
+
+1. **`Q4_K_M` is the clear Pareto winner at both 1.5B and 3B:** fastest decode (`75.78` / `39.46 tok/s`), best accuracy (`91.7%` / `83.3%`), and far smaller footprint than `Q8_0`.
+2. **Smaller ≠ faster (`Q3_K_M` < `Q4_K_M`):** on both Battery (`17.71` vs `22.46`) and AC (`57.77` vs `75.78`), 3-bit K-quant unpacking ran **~21–24% slower** on RX 6500M Vulkan than 4-bit-aligned `Q4_K_M`.
+3. **`3B Q8_0` VRAM-edge penalty:** at **`3,448.6 MB`** vs **`3,443 MiB` free VRAM**, decode fell **38.5%** (`39.46 → 24.27 tok/s`), process RSS climbed to `2,835 MB`, and accuracy showed **no gain** over `Q4_K_M` (`83.3%`).
+4. **KV-cache math matches reality within 0.9%:** on `1.5B Q4_K_M`, our pure-Rust GGUF parser predicted **`112.0 MB` FP16 KV cache per 4K context**; measured RSS from `ctx=4096 → 8192` grew **`+113.0 MB`** ([details & chart](docs/benchmarks/qwen1.5b-ctx-sweep.md)).
+
+![KV-cache memory scaling](docs/benchmarks/qwen1.5b-kv-cache.svg)
+
+Raw reports & CSVs: [`docs/benchmarks/`](docs/benchmarks/).
 
 ## Architecture
 
-- **Pure-Rust GGUF v2/v3 header parser** ([`src/gguf.rs`](src/gguf.rs)) — extracts quantization type, architecture, layers, and estimated FP16 KV-cache footprint per 4K context without loading weights or linking C++.
-- **Zero-TLS HTTP/1.1 + SSE client** ([`src/client.rs`](src/client.rs)) — streams `/completion` directly over `std::net::TcpStream` for exact client-side TTFT plus server-side `timings`.
-- **Isolated child-process runner** ([`src/runner.rs`](src/runner.rs)) — spawns, health-checks, and terminates `llama-server` cleanly via `Drop` so OS memory returns to baseline between quants.
-- **Read-only HP Victus thermal telemetry** ([`src/victus.rs`](src/victus.rs)) — direct Win32 `LoadLibraryExW` adapter compatible with [`victus-thermal-rs`](https://github.com/TanishAdke/victus-thermal-rs) vendor DLLs (`ThermalInterop.dll` for ADLX GPU core/hotspot °C without Admin; `libryzenadj.dll` for Ryzen CPU Tctl °C / socket W / STAPM when run elevated). Strictly read-only — no write/limit symbols are loaded.
-- **Builds cleanly on `x86_64-pc-windows-gnu`** with zero MSVC / `dlltool` dependencies.
+- **Pure-Rust GGUF v2/v3 parser** ([`src/gguf.rs`](src/gguf.rs)) — extracts quant type, architecture, layers, and FP16 KV-cache size per 4K tokens with zero C++ FFI.
+- **Zero-TLS HTTP/1.1 + SSE client** ([`src/client.rs`](src/client.rs)) — streams `/completion` over `std::net::TcpStream` for exact client-side TTFT + server-side `timings`.
+- **Isolated `llama-server` runner** ([`src/runner.rs`](src/runner.rs)) — spawns, health-checks, and terminates the child process cleanly via `Drop` so RAM resets between quants.
+- **Power + read-only HP Victus telemetry** ([`src/telemetry.rs`](src/telemetry.rs), [`src/victus.rs`](src/victus.rs)) — Win32 `GetSystemPowerStatus` (`AC` / `Battery`) + `LoadLibraryExW` adapter for [`victus-thermal-rs`](https://github.com/TanishAdke/victus-thermal-rs) DLLs (`ThermalInterop.dll` ADLX without Admin; `libryzenadj.dll` SMU when elevated). Strictly read-only — no write/limit symbols loaded.
+- **Zero-`dlltool` `x86_64-pc-windows-gnu` build** — compiles cleanly with no MSVC or MinGW-w64 installer required.
 
 ## Usage
 
-Inspect GGUF metadata:
-
 ```powershell
+# Inspect GGUF headers without loading weights
 .\target\release\gguf-bench.exe inspect models/
-```
 
-Probe read-only HP Victus ADLX / RyzenAdj sensors:
-
-```powershell
+# Probe power state & read-only Victus ADLX / RyzenAdj sensors
 .\target\release\gguf-bench.exe sensors `
   --telemetry-dll-dir "D:\programming\Temperature control\thermal-controller-rs\vendor"
-```
 
-Run a full quantization sweep with live thermal telemetry and a cooldown gate:
-
-```powershell
+# Benchmark with live telemetry and cooldown gate
 .\target\release\gguf-bench.exe run `
-  --models models/ `
+  --models models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf `
+  --models models/qwen2.5-coder-3b-instruct-q4_k_m.gguf `
   --eval evals/starter.jsonl `
   --server tools/llama.cpp/llama-server.exe `
   --device Vulkan0 `
   --ctx-size 2048 `
   --repeats 2 `
-  --cooldown-sec 20 `
-  --cooldown-temp-c 55 `
+  --cooldown-sec 15 `
+  --cooldown-temp-c 60 `
   --telemetry-dll-dir "D:\programming\Temperature control\thermal-controller-rs\vendor" `
-  --out results/qwen1.5b-vulkan
+  --out results/ac-vulkan
 ```
 
-CPU-only baseline:
-
-```powershell
-.\target\release\gguf-bench.exe run `
-  --models models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf `
-  --device cpu --ngl 0 --ctx-size 2048 --out results/qwen1.5b-cpu
-```
-
-Outputs: `results.json` (full raw samples & server timings), `summary.csv`, `summary.md`.
+Outputs: `results.json`, `summary.csv`, `summary.md`.
 
 ## Roadmap
 
-- [x] **Phase 1:** Pure-Rust GGUF parser, HTTP/SSE `llama-server` runner, RAM sampler, eval harness, JSON/CSV/Markdown reports
-- [x] **Phase 2:** Full `Qwen2.5-Coder-1.5B-Instruct` 4-quant Vulkan sweep + CPU baseline + published results & SVG chart
-- [x] **Phase 3:** Read-only `victus-thermal-rs` telemetry (`sensors` CLI, ADLX GPU core/hotspot °C, RyzenAdj CPU Tctl °C / W, throttle flag, cooldown gate)
-- [ ] **Phase 4:** `Qwen2.5-Coder-3B-Instruct` VRAM-cliff sweep (`Q4_K_M` vs `Q8_0` at 3,449 MB vs 3,443 MiB free VRAM) + context-length KV-cache sweep (`1024`–`8192`)
-- [ ] **Phase 5:** Optional `egui` desktop dashboard with Pareto plots (Accuracy vs tok/s vs Peak Temp / RAM)
+- [x] **Phase 1:** Pure-Rust GGUF parser, HTTP/SSE runner, RAM sampler, eval harness, JSON/CSV/Markdown reports
+- [x] **Phase 2:** `Qwen2.5-Coder-1.5B-Instruct` 4-quant Vulkan vs CPU sweep + SVG charts
+- [x] **Phase 3:** Read-only `victus-thermal-rs` ADLX/RyzenAdj telemetry, `sensors` CLI, throttle warnings, cooldown gate, Win32 AC/Battery tracking
+- [x] **Phase 4:** `Qwen2.5-Coder-3B-Instruct` (`Q4_K_M` vs `Q8_0` VRAM-edge cliff), AC vs Battery comparison, and `1024–8192` KV-cache sweep
+- [ ] **Phase 5:** Interactive report viewer / `egui` Pareto dashboard (`Accuracy` vs `tok/s` vs `Peak Temp / RAM`) + elevated RyzenAdj wattage sweep

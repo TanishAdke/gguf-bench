@@ -1,0 +1,6 @@
+model,quant,size_mb,device,power_source,ctx_size,ngl,load_ms,median_ttft_ms,p95_ttft_ms,median_decode_tps,median_prefill_tps,accuracy_pct,passed,total,peak_rss_mb,peak_sys_ram_delta_mb,est_kv_fp16_4k_mb,peak_gpu_core_c,peak_gpu_hotspot_c,peak_cpu_tctl_c,avg_socket_w,throttle_warn
+qwen2.5-coder-1.5b-instruct-q3_k_m.gguf,MOSTLY_Q3_K_M,881.6,Vulkan0,AC,2048,99,5860,128.7,161.6,57.77,421.67,83.3,10,12,661.5,327.1,112.0,58.0,102.0,,,true
+qwen2.5-coder-1.5b-instruct-q4_k_m.gguf,MOSTLY_Q4_K_M,1065.6,Vulkan0,AC,2048,99,5040,131.7,375.9,75.78,459.59,91.7,11,12,1383.0,743.6,112.0,59.0,101.0,,,true
+qwen2.5-coder-1.5b-instruct-q5_k_m.gguf,MOSTLY_Q5_K_M,1225.9,Vulkan0,AC,2048,99,4536,125.0,168.2,65.31,437.37,83.3,10,12,1510.1,1293.1,112.0,58.0,103.0,,,true
+qwen2.5-coder-1.5b-instruct-q8_0.gguf,MOSTLY_Q8_0,1806.8,Vulkan0,AC,2048,99,4283,112.4,156.3,51.43,493.20,83.3,10,12,2059.3,1903.2,112.0,59.0,104.0,,,true
+qwen2.5-coder-3b-instruct-q4_k_m.gguf,MOSTLY_Q4_K_M,2007.4,Vulkan0,AC,2048,99,5278,213.2,248.3,39.46,257.41,83.3,10,12,2366.6,2281.8,144.0,59.0,104.0,,,true

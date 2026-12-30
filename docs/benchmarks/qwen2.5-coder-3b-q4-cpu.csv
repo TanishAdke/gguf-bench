@@ -1,0 +1,2 @@
+model,quant,size_mb,device,ctx_size,ngl,load_ms,median_ttft_ms,p95_ttft_ms,median_decode_tps,median_prefill_tps,accuracy_pct,passed,total,peak_rss_mb,peak_sys_ram_delta_mb,est_kv_fp16_4k_mb,peak_gpu_core_c,peak_gpu_hotspot_c,peak_cpu_tctl_c,avg_socket_w,throttle_warn
+qwen2.5-coder-3b-instruct-q4_k_m.gguf,MOSTLY_Q4_K_M,2007.4,CPU,2048,0,5550,1598.4,2626.0,13.15,36.32,83.3,10,12,2173.8,2582.3,144.0,,,,,false

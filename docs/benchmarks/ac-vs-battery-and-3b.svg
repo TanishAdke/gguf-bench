@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="350" viewBox="0 0 900 350" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <rect width="900" height="350" rx="12" fill="#0d1117"/>
+  <text x="32" y="36" fill="#e6edf3" font-size="16" font-weight="600">gguf-bench — AC Full-Matrix &amp; Power-State Scaling (HP Victus, RX 6500M 4 GB)</text>
+  <text x="32" y="55" fill="#8b949e" font-size="11.5">llama.cpp b13810 · ctx=2048 · cache_prompt=false · temp=0 · 12-task eval suite</text>
+
+  <!-- Panel 1: AC Decode tok/s -->
+  <text x="32" y="88" fill="#c9d1d9" font-size="12.5" font-weight="600">AC Decode Throughput (tok/s, higher is better)</text>
+  <g transform="translate(32, 102)">
+    <text x="0" y="15" fill="#8b949e" font-size="11">1.5B Q3_K_M (Vk)</text>
+    <rect x="122" y="4" width="175" height="15" rx="3" fill="#58a6ff"/>
+    <text x="303" y="15" fill="#e6edf3" font-size="11">57.8</text>
+
+    <text x="0" y="47" fill="#8b949e" font-size="11">1.5B Q4_K_M (Vk)</text>
+    <rect x="122" y="36" width="230" height="15" rx="3" fill="#3fb950"/>
+    <text x="358" y="47" fill="#3fb950" font-size="11" font-weight="600">75.8 ★ (91.7%)</text>
+
+    <text x="0" y="79" fill="#8b949e" font-size="11">1.5B Q5_K_M (Vk)</text>
+    <rect x="122" y="68" width="198" height="15" rx="3" fill="#58a6ff"/>
+    <text x="326" y="79" fill="#e6edf3" font-size="11">65.3</text>
+
+    <text x="0" y="111" fill="#8b949e" font-size="11">1.5B Q8_0 (Vk)</text>
+    <rect x="122" y="100" width="156" height="15" rx="3" fill="#58a6ff"/>
+    <text x="284" y="111" fill="#e6edf3" font-size="11">51.4</text>
+
+    <text x="0" y="143" fill="#8b949e" font-size="11">3B Q4_K_M (Vk)</text>
+    <rect x="122" y="132" width="120" height="15" rx="3" fill="#a371f7"/>
+    <text x="248" y="143" fill="#e6edf3" font-size="11">39.5 (83.3%)</text>
+
+    <text x="0" y="175" fill="#8b949e" font-size="11">3B Q8_0 (Vk)</text>
+    <rect x="122" y="164" width="74" height="15" rx="3" fill="#f85149"/>
+    <text x="202" y="175" fill="#f85149" font-size="11" font-weight="600">24.3 (-38.5% cliff)</text>
+
+    <text x="0" y="207" fill="#8b949e" font-size="11">1.5B Q4_K_M (CPU)</text>
+    <rect x="122" y="196" width="103" height="15" rx="3" fill="#d29922"/>
+    <text x="231" y="207" fill="#d29922" font-size="11">34.0</text>
+  </g>
+
+  <!-- Divider -->
+  <line x1="478" y1="78" x2="478" y2="305" stroke="#30363d" stroke-width="1"/>
+
+  <!-- Panel 2: AC vs Battery (Vulkan0) -->
+  <text x="502" y="88" fill="#c9d1d9" font-size="12.5" font-weight="600">AC vs Battery — Vulkan0 Decode (tok/s)</text>
+  <g transform="translate(502, 108)">
+    <text x="0" y="14" fill="#c9d1d9" font-size="11" font-weight="600">1.5B Q4_K_M</text>
+    <rect x="98" y="3" width="230" height="14" rx="3" fill="#3fb950"/>
+    <text x="334" y="14" fill="#3fb950" font-size="10.5">75.8 (AC · 101 °C !)</text>
+    <rect x="98" y="21" width="68" height="14" rx="3" fill="#6e7681"/>
+    <text x="172" y="32" fill="#8b949e" font-size="10.5">22.5 (Batt · 50 °C)</text>
+
+    <text x="0" y="72" fill="#c9d1d9" font-size="11" font-weight="600">1.5B Q8_0</text>
+    <rect x="98" y="61" width="156" height="14" rx="3" fill="#58a6ff"/>
+    <text x="260" y="72" fill="#e6edf3" font-size="10.5">51.4 (AC · 104 °C !)</text>
+    <rect x="98" y="79" width="60" height="14" rx="3" fill="#6e7681"/>
+    <text x="164" y="90" fill="#8b949e" font-size="10.5">19.7 (Batt · 50 °C)</text>
+
+    <text x="0" y="130" fill="#c9d1d9" font-size="11" font-weight="600">3B Q4_K_M</text>
+    <rect x="98" y="119" width="120" height="14" rx="3" fill="#a371f7"/>
+    <text x="224" y="130" fill="#e6edf3" font-size="10.5">39.5 (AC · 104 °C !)</text>
+    <rect x="98" y="137" width="39" height="14" rx="3" fill="#6e7681"/>
+    <text x="143" y="148" fill="#8b949e" font-size="10.5">12.8 (Batt · 50 °C)</text>
+
+    <text x="0" y="185" fill="#8b949e" font-size="10.5">AC boosts RX 6500M decode 2.6x–3.4x</text>
+    <text x="0" y="201" fill="#8b949e" font-size="10.5">but pushes hotspot to 101–104 °C (!),</text>
+    <text x="0" y="217" fill="#8b949e" font-size="10.5">causing brief throttle dips (2.4–7.9 tok/s).</text>
+  </g>
+
+  <text x="32" y="330" fill="#8b949e" font-size="11">All AC Vulkan runs tracked live ADLX GPU core/hotspot °C and Win32 GetSystemPowerStatus (AC/Battery) automatically.</text>
+</svg>
