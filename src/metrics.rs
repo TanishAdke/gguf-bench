@@ -96,6 +96,11 @@ impl BenchmarkReport {
             "peak_rss_mb",
             "peak_sys_ram_delta_mb",
             "est_kv_fp16_4k_mb",
+            "peak_gpu_core_c",
+            "peak_gpu_hotspot_c",
+            "peak_cpu_tctl_c",
+            "avg_socket_w",
+            "throttle_warn",
         ])
         .map_err(|e| io::Error::other(e.to_string()))?;
 
@@ -121,6 +126,11 @@ impl BenchmarkReport {
                     .estimated_kv_fp16_mb_per_4k
                     .map(|v| format!("{v:.1}"))
                     .unwrap_or_default(),
+                opt_fmt(r.telemetry.peak_gpu_core_c),
+                opt_fmt(r.telemetry.peak_gpu_hotspot_c),
+                opt_fmt(r.telemetry.peak_cpu_tctl_c),
+                opt_fmt(r.telemetry.avg_socket_power_w),
+                r.telemetry.thermal_throttle_warning.to_string(),
             ])
             .map_err(|e| io::Error::other(e.to_string()))?;
         }
@@ -136,11 +146,32 @@ impl BenchmarkReport {
     pub fn to_markdown_table(&self) -> String {
         let mut s = String::new();
         s.push_str("# gguf-bench Summary\n\n");
-        s.push_str("| Model | Quant | Size (MB) | Device | Ctx | Load (ms) | Median TTFT (ms) | Decode (tok/s) | Prefill (tok/s) | Accuracy | Peak RSS (MB) |\n");
-        s.push_str("| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n");
+        s.push_str("| Model | Quant | Size (MB) | Device | Ctx | Load (ms) | Median TTFT (ms) | Decode (tok/s) | Prefill (tok/s) | Accuracy | Peak RSS (MB) | GPU Core/Hot (°C) | CPU Tctl (°C) | Avg W |\n");
+        s.push_str("| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n");
         for r in &self.results {
+            let gpu_t = match (r.telemetry.peak_gpu_core_c, r.telemetry.peak_gpu_hotspot_c) {
+                (Some(c), Some(h)) => format!("{c:.0}/{h:.0}"),
+                (Some(c), None) => format!("{c:.0}/-"),
+                (None, Some(h)) => format!("-/{h:.0}"),
+                (None, None) => "-".to_string(),
+            };
+            let cpu_t = r
+                .telemetry
+                .peak_cpu_tctl_c
+                .map(|v| format!("{v:.0}"))
+                .unwrap_or_else(|| "-".to_string());
+            let avg_w = r
+                .telemetry
+                .avg_socket_power_w
+                .map(|v| format!("{v:.1}"))
+                .unwrap_or_else(|| "-".to_string());
+            let warn = if r.telemetry.thermal_throttle_warning {
+                " !"
+            } else {
+                ""
+            };
             s.push_str(&format!(
-                "| `{}` | `{}` | {:.1} | `{}` | {} | {:.0} | {:.1} | {:.2} | {:.1} | {:.1}% ({}/{}) | {:.1} |\n",
+                "| `{}` | `{}` | {:.1} | `{}` | {} | {:.0} | {:.1} | {:.2} | {:.1} | {:.1}% ({}/{}) | {:.1} | {}{} | {} | {} |\n",
                 r.gguf.file_name,
                 r.gguf.quant_label,
                 r.gguf.file_size_mb,
@@ -154,10 +185,18 @@ impl BenchmarkReport {
                 r.passed_tasks,
                 r.total_tasks,
                 r.telemetry.peak_process_rss_mb,
+                gpu_t,
+                warn,
+                cpu_t,
+                avg_w,
             ));
         }
         s
     }
+}
+
+fn opt_fmt(val: Option<f64>) -> String {
+    val.map(|v| format!("{v:.1}")).unwrap_or_default()
 }
 
 pub fn percentile(values: &mut [f64], p: f64) -> f64 {
